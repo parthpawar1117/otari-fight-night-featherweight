@@ -33,3 +33,9 @@ stages:
     models: [qwen2.5:1.5b]
     batch: 1
     prompt: prompts/fl_amount.md
+  - name: date
+    type: vote
+    column: date
+    models: [qwen2.5:1.5b]
+    batch: 1
+    prompt: prompts/fl_date.md
