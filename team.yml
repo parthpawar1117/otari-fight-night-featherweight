@@ -39,3 +39,61 @@ stages:
     models: [qwen2.5:1.5b]
     batch: 1
     prompt: prompts/fl_date.md
+  - name: vendor
+    type: vote
+    column: vendor
+    models: [qwen2.5:1.5b]
+    batch: 1
+    prompt: prompts/fl_vendor.md
+  # The vendor decides the category, so a route does the lookup and each target stage
+  # only writes one fixed word. Vendors the vendor lock did not normalise fall to "*".
+  - name: by_vendor
+    type: route
+    by: vendor
+    to:
+      Whole Harvest Market: cat_groceries
+      Corner Grocer: cat_groceries
+      Fresh Fields: cat_groceries
+      Daily Pantry: cat_groceries
+      Blue Fork Bistro: cat_dining
+      Taco Lane: cat_dining
+      Noodle House: cat_dining
+      Sunrise Diner: cat_dining
+      Metro Transit: cat_transport
+      City Cab Co: cat_transport
+      Rapid Rail: cat_transport
+      Blue Line Scooters: cat_transport
+      Northside Power: cat_utilities
+      Clearwater Utility: cat_utilities
+      Fiber Net: cat_utilities
+      Metro Gas: cat_utilities
+      Maple Court Apartments: cat_rent
+      Riverside Lofts: cat_rent
+      Oak Street Property: cat_rent
+      Starlight Cinema: cat_entertainment
+      Vinyl Vault: cat_entertainment
+      Game Den: cat_entertainment
+      Riverside Theater: cat_entertainment
+      Greenleaf Pharmacy: cat_health
+      Summit Dental: cat_health
+      Wellness Clinic: cat_health
+      Clear Vision Optics: cat_health
+      Paper Trail Supply: cat_office
+      Desk Depot: cat_office
+      Print Hub: cat_office
+      Cable Depot: cat_office
+      "*": category
+  - {name: cat_groceries, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_groceries.md}
+  - {name: cat_dining, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_dining.md}
+  - {name: cat_transport, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_transport.md}
+  - {name: cat_utilities, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_utilities.md}
+  - {name: cat_rent, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_rent.md}
+  - {name: cat_entertainment, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_entertainment.md}
+  - {name: cat_health, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_health.md}
+  - {name: cat_office, type: vote, column: category, models: [qwen2.5:1.5b], batch: 1, prompt: prompts/fl_cat_office.md}
+  - name: category
+    type: vote
+    column: category
+    models: [qwen2.5:1.5b]
+    batch: 1
+    prompt: prompts/fl_category.md
