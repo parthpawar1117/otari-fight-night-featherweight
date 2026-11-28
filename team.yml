@@ -27,3 +27,9 @@ stages:
     model: qwen2.5:1.5b
     batch: 5
     prompt: prompts/fl_junk.md
+  - name: amount
+    type: vote
+    column: amount
+    models: [qwen2.5:1.5b]
+    batch: 1
+    prompt: prompts/fl_amount.md
