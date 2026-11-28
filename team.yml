@@ -16,20 +16,14 @@
 # Prompts are markdown files; {sample} inside one is replaced by 20 clean reference rows.
 # The referee reads the last JSON array in each reply. Ids are never the model's to change.
 
-name: small-batches
-# The stock team with one change: batches of 5 instead of 10. On the reference machine that
-# alone took the cleaner from 21 lost rows to 0. Start here, then try a second model, a route,
-# a vote on the category column, or your own prompts. See teams/triage-and-route.yml for an
-# architecture that lost, and why.
+name: featherweight-locks
 stages:
-  - name: clean
+  - name: gate
+    type: route
+    by: id
+    to: {"": junk}
+  - name: junk
     type: map
-    model: qwen2.5:3b
+    model: qwen2.5:1.5b
     batch: 5
-    prompt: prompts/clean.md
-
-  - name: check
-    type: verify
-    model: qwen2.5:3b
-    batch: 5
-    prompt: prompts/check.md
+    prompt: prompts/fl_junk.md
