@@ -97,3 +97,9 @@ stages:
     models: [qwen2.5:1.5b]
     batch: 1
     prompt: prompts/fl_category.md
+  - name: note
+    type: vote
+    column: note
+    models: [qwen2.5:1.5b]
+    batch: 1
+    prompt: prompts/fl_note.md
