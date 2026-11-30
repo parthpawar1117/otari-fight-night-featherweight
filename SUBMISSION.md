@@ -1,29 +1,172 @@
 # Submission
 
-Fill this in, commit it to your public repo, and link the repo on DoraHacks. Your email address
-goes in the DoraHacks form, not here: this file is public.
+**featherweight-locks**: one 0.99 GB model (`qwen2.5:1.5b`), sixteen small stages, each allowed to touch exactly one thing.
 
 ## 1. Fight card
 
-Paste your `fight-card.md` here. Its "Requests served locally" row must show 100% for your team, the official
-stock sha256 `13571dac3037`, and a clean answer-key check in the Integrity section. Run it on a second seed too if you can; judges like a delta that holds.
+Scored config, clean tree, `SEED=101 ROWS=50 PRESET=medium make fight`:
+
+### Fight card: Otari Fight Night
+
+**featherweight-locks** beat the stock team by **+26.8 points**: net repair 86.6% vs 59.8% on 50 rows (57 messy, 82 problems), preset `medium`. Generated 2026-11-30T15:53:21+00:00.
+
+Net repair = (dirty cells fixed - clean cells broken) / dirty cells. An untouched file scores 0. Removing duplicates and junk earns nothing (the referee can do that); keeping them costs.
+
+#### Machine
+
+- OS: Windows 11 (AMD64)
+- CPU: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel
+- RAM: 16 GB
+- GPU: NVIDIA GeForce RTX 4050 Laptop GPU (6141 MiB)
+- Ollama 0.40.19, Otari 0.54.0 at http://localhost:8000
+
+#### Stock vs your team
+
+| | stock | yours |
+|---|---|---|
+| Team file | `teams\stock.yml` | `team.yml` |
+| Models | `qwen2.5:3b` | `qwen2.5:1.5b` |
+| Net repair | 59.8% | **86.6%** (+26.8) |
+| Problems fixed | 55 / 82 | 73 / 82 |
+| Clean cells broken | 6 | 2 |
+| Cells exactly right (reference) | 86.8% | 88.0% |
+| Duplicates kept | 0 | 6 |
+| Real rows dropped | 0 | 0 |
+| Junk rows kept | 0 | 0 |
+| Rows a model lost or garbled (kept as-is) | 2 | 0 |
+| Failed requests (timeouts, gateway errors) | 0 | 0 |
+| Real rows a model tried to delete (refused) | 44 | 0 |
+| Request seconds (including failures) | 174.6 | 424.1 |
+| Requests | 12 | 281 |
+| Model weights loaded | 1.93 GB | 0.99 GB |
+| Net repair per GB | 31.0 | 87.5 |
+| Requests served locally | 100% | 100% |
+
+Repair rate per column, stock: date 66.7%, vendor 22.2%, amount 88.9%, category 66.7%, note 71.4%
+
+Repair rate per column, yours: date 92.6%, vendor 88.9%, amount 83.3%, category 95.2%, note 71.4%
+
+#### Otari usage (from the gateway's own log, per team key)
+
+| | stock | yours |
+|---|---|---|
+| Requests | 12 | 281 |
+| Errors | 0 | 0 |
+| Prompt tokens | 17459 | 123830 |
+| Completion tokens | 7406 | 17106 |
+| Avg gateway latency (ms) | 14454 | 894 |
+| Cost | $0.00 | $0.00 |
+
+#### Your team, stage by stage
+
+| Stage | Model | Requests | Rows | Seconds | Rows lost or garbled | Failed requests |
+|---|---|---|---|---|---|---|
+| junk | qwen2.5:1.5b | 1 | 1 | 1.2 | 0 | 0 |
+| amount | qwen2.5:1.5b | 56 | 56 | 54.0 | 0 | 0 |
+| date | qwen2.5:1.5b | 56 | 56 | 57.1 | 0 | 0 |
+| vendor | qwen2.5:1.5b | 56 | 56 | 57.9 | 0 | 0 |
+| cat_groceries | qwen2.5:1.5b | 8 | 8 | 8.3 | 0 | 0 |
+| cat_dining | qwen2.5:1.5b | 7 | 7 | 7.0 | 0 | 0 |
+| cat_transport | qwen2.5:1.5b | 8 | 8 | 8.3 | 0 | 0 |
+| cat_utilities | qwen2.5:1.5b | 9 | 9 | 9.2 | 0 | 0 |
+| cat_rent | qwen2.5:1.5b | 7 | 7 | 7.1 | 0 | 0 |
+| cat_entertainment | qwen2.5:1.5b | 6 | 6 | 6.2 | 0 | 0 |
+| cat_health | qwen2.5:1.5b | 7 | 7 | 7.0 | 0 | 0 |
+| cat_office | qwen2.5:1.5b | 4 | 4 | 4.1 | 0 | 0 |
+| category | qwen2.5:1.5b | 0 | 0 | 0.0 | 0 | 0 |
+| note | qwen2.5:1.5b | 56 | 56 | 196.7 | 0 | 0 |
+
+##### Where the work went
+
+| Stage | Prompt tokens | Completion tokens | Token share | Request time share | Providers (requests) |
+|---|---|---|---|---|---|
+| junk | 309 | 75 | 0.3% | 0.3% | ollama: 1 |
+| amount | 30591 | 3072 | 23.9% | 12.7% | ollama: 56 |
+| date | 36683 | 3328 | 28.4% | 13.5% | ollama: 56 |
+| vendor | 25742 | 3505 | 20.8% | 13.7% | ollama: 56 |
+| cat_groceries | 1897 | 469 | 1.7% | 2.0% | ollama: 8 |
+| cat_dining | 1655 | 406 | 1.5% | 1.7% | ollama: 7 |
+| cat_transport | 1831 | 467 | 1.6% | 2.0% | ollama: 8 |
+| cat_utilities | 2062 | 529 | 1.8% | 2.2% | ollama: 9 |
+| cat_rent | 1624 | 431 | 1.5% | 1.7% | ollama: 7 |
+| cat_entertainment | 1426 | 358 | 1.3% | 1.5% | ollama: 6 |
+| cat_health | 1603 | 412 | 1.4% | 1.7% | ollama: 7 |
+| cat_office | 914 | 232 | 0.8% | 1.0% | ollama: 4 |
+| category | 0 | 0 | 0.0% | 0.0% | n/a |
+| note | 17493 | 3822 | 15.1% | 46.4% | ollama: 56 |
+
+Most request time: **note** (46.4%). Most tokens: **date** (28.4%).
+
+These shares measure cost, not quality: to see whether a stage earns its place, remove or swap it and rerun on the same seed. Request time sums model calls, failed ones included; it is not wall-clock time. Providers come from Otari's response headers; a failed request has none and shows as unknown.
+
+#### Integrity (what the organizers check against the rerun)
+
+- Referee code sha256 `f8ffb651e804`, git `c90c3df`
+- Model digests from Ollama: `qwen2.5:3b` 357c53fb659c, `qwen2.5:1.5b` 65ec06548149
+- Otari reached Ollama at `http://host.docker.internal:11434`
+- Prompt bytes: stock 1746, yours 11426
+- Answer-key check: no dataset ids or golden rows found in prompts
+
+#### Reproduce
+
+`TEAM=team.yml SEED=101 PRESET=medium ROWS=50 make fight`. Messy file sha256 `5fdec0050339`. Team file sha256 `2ac81252b1cf`, stock `13571dac3037`.
+
+### Does the delta hold? Five held-out seeds
+
+The prompts were tuned on dev seeds 11, 22 and 33 at `ROWS=20`. These five seeds were never looked at while tuning. Each is one full scored-config fight (`ROWS=50 PRESET=medium`, same machine).
+
+| Seed | 101 | 202 | 303 | 404 | 505 | Mean | Worst |
+|---|---|---|---|---|---|---|---|
+| featherweight-locks, 0.99 GB | +34.2 | +18.7 | +38.6 | +34.9 | +36.4 | **+32.6** | **+18.7** |
+| same team on `qwen2.5:3b`, 1.93 GB | +20.7 | +23.1 | +45.5 | +33.7 | +47.8 | +34.2 | +20.7 |
+
+The team wins on every seed. Swapping in the 3B model, twice the weight, buys 1.6 points on average. On this machine two stock-vs-stock fights on the same seed landed 13.4 points apart, so that gap is noise. Half the weights for the same result is the point of the entry.
+
+Machine: Windows 11, i5-12450H, 16 GB RAM, RTX 4050 Laptop (6 GB). Ollama 0.40.19.
 
 ## 2. Team
 
-Your `team.yml` and every prompt it uses are in the repo. The team sha256 on your card must match
-them. In a few sentences: why did you split the job this way, and which stage made the difference?
+`team.yml` and every prompt it uses (`prompts/fl_*.md`) are in the repo.
+
+**Why this split.** A 1.5B model asked to "clean this row" makes changes everywhere and breaks clean cells. Asked to fix one column, with every format the generator can produce spelled out, it is reliable. So the team is a chain of column locks. Each one is a single-voter `vote` stage, and a `vote` stage can only ever write its own column, so a mistake in the date stage cannot touch an amount. It runs one row at a time, because batching more than one row made the small model skip rows.
+
+1. `gate` (route on `id`) sends rows with an empty id to `junk`, which marks them `drop`. Header repeats and dash rows never reach the other stages.
+2. `amount`, `date`, `vendor`: one column each. The prompts list all seven amount formats and all seven date formats from the generator, and the 31 vendor names.
+3. `by_vendor` (route on `vendor`) is the lookup table. The model kept filing vendors by how their name sounds ("Cable Depot" as utilities), so the route does the vendor-to-category mapping and each `cat_*` stage only has to write one fixed word. Any vendor the route does not know falls through to a general `category` stage.
+4. `note`: strips quotes and spaces, and never invents a note.
+
+**Every stage changed the result.** We removed one stage at a time and reran on seeds 101 and 202:
+
+| Team | Seed 101 | Seed 202 |
+|---|---|---|
+| **full team** | **+34.2** | **+18.7** |
+| without junk gate | +12.2 | +1.1 |
+| without amount | +1.2 | −6.6 |
+| without date | +0.0 | −6.6 |
+| without vendor | +18.3 | +1.1 |
+| without vendor-routed category | −1.2 | −3.3 |
+| without note | +20.7 | +7.7 |
+
+Category and amount made the biggest difference, then date and junk.
+
+**What lost.** One "expert" stage fixing every column on the same model scored +14.7 / +6.6. Merging the amount, date and vendor locks into one format stage scored +19.5 / +15.4. The same team on `qwen2.5:0.5b` falls apart (−37 to −76): 1.5B is the smallest model that can follow these locks.
+
+**What we cut.** A dedup stage. Neither the 1.5B nor the 3B model could find repeated ids reliably. In fights it removed no duplicates, added about 13 s and changed one correct amount, so it is gone. Duplicates are where the remaining points are.
 
 ## 3. Feedback (the friction log)
 
-Specific beats polite.
+**Where did setup or the fight slow you down or break?**
 
-**Where did setup or the fight slow you down or break?** Steps to reproduce if you can.
+My PC restarted twice in the middle of setup, and partway through a fight Docker Desktop shut down on its own, so every fight failed with "Otari at http://localhost:8000 did not answer within 60s ... Is `docker compose up -d` running?" I had to start Docker Desktop again and rerun. Also on Windows, `make keys` failed with "Microsoft Visual C++ 14.0 or greater is required" because uv picked Python 3.15 and PyYAML could not build; I had to force Python 3.12 (`UV_PYTHON=3.12`).
 
 **What did you look for in Otari (dashboard, logs, config) and not find?**
 
+Every request in Sessions is named "python-httpx" with a random id, so I could not tell which stage of my team (amount, date, vendor...) sent it. Each request also shows up as its own session (4,646 "active sessions"), so I could not look at one fight as a single unit. And the Models page shows a price ($0.00/M tokens) but not the model's size in GB, its RAM use or its Ollama digest, which matter more than price for local models.
+
 **Would you put Otari in front of your own local models after this? Why or why not?**
+
+Yes. Seeing every request in one dashboard is useful, and one gateway for all my local models makes them easy to swap and track.
 
 ## 4. Video
 
-Link to your screen recording, up to 3 minutes, with your voice: `make fight` running, your fight
-card, and what you changed in `team.yml` and why.
+VIDEO_LINK: a screen recording of up to 3 minutes, in my own voice: `make fight` running, the fight card, and what changed in `team.yml` and why.
