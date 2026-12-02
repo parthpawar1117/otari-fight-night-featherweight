@@ -2,6 +2,16 @@
 
 **featherweight-locks**: one 0.99 GB model (`qwen2.5:1.5b`), 25 small stages, each with one narrow job. Half the weights of the stock team, and it won all five fights on fresh seeds run after the last change to the team.
 
+## Overview
+
+**The problem.** The stock team asks a 3B model to clean ten whole rows at a time, then check whole rows again. On the five fresh files below it fixed about half of the damage, and it also broke 36 cells that were already right, because a model that rewrites a whole row can change any part of it.
+
+**The idea.** Give a smaller model a much smaller job. Each cleaning stage sees one row and can write one column. Routes, which are exact lookups and not model calls, decide which stage a row goes to. The model never has to guess a category, and a mistake in one column cannot spread to another.
+
+**What it costs.** One model, 0.99 GB of weights, 1.2 GB when loaded (`ollama ps`, 4096 context), so it fits easily in 16 GB. The price is time: one row per request means about 290 small requests and about 1.6x the stock team's request time.
+
+**Rules.** 100% of requests served locally, a plain public Ollama tag, the referee and stock team untouched, no dataset ids or golden rows in any prompt. The prompts do use generator knowledge the rules allow: the vendor list, the vendor-to-category mapping and the date and amount formats. `check-card` passes on all five fresh cards.
+
 ## At a glance
 
 | | Stock team | **featherweight-locks** | Change |
