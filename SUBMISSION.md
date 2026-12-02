@@ -52,21 +52,21 @@ Notes stay level because the generator blanks some of them out: the original tex
 ```mermaid
 xychart-beta
     title "Net repair per GB of model weights"
-    x-axis ["stock (qwen2.5:3b, 1.93 GB)", "featherweight-locks (qwen2.5:1.5b, 0.99 GB)"]
+    x-axis ["stock: 3B, 1.93 GB", "ours: 1.5B, 0.99 GB"]
     y-axis "Net repair % per GB" 0 --> 100
     bar [23.4, 87.5]
 ```
 
 ### Every stage earns its place (ablation)
 
-Points over stock with one stage removed, mean of seeds 101 and 202. Removing any stage costs points; removing amount, date or the category route sends the team below stock.
+We removed one stage at a time from the cleaning chain (+26.5 over stock, mean of seeds 101 and 202) and measured how many points the team lost. Every removal hurt. Without amount, date or the category route the team falls below stock; adding the dedup stages took it to +37.0.
 
 ```mermaid
 xychart-beta
-    title "Points over stock with one stage removed (mean of seeds 101, 202)"
-    x-axis ["final team", "chain, no dedup", "- note", "- vendor", "- junk gate", "- category route", "- amount", "- date"]
-    y-axis "Points over stock" -10 --> 40
-    bar [37.0, 26.45, 14.2, 9.7, 6.65, -2.25, -2.7, -3.3]
+    title "Points lost when one stage is removed"
+    x-axis [note, vendor, junk, category, amount, date]
+    y-axis "Points lost vs full chain" 0 --> 35
+    bar [12.3, 16.8, 19.8, 28.7, 29.2, 29.8]
 ```
 
 ### The pipeline
@@ -74,7 +74,7 @@ xychart-beta
 Each box is one stage on the same 1.5B model. A `vote` stage can only write its own column, so one stage's mistake cannot spill into another column.
 
 ```mermaid
-flowchart LR
+flowchart TD
     IN[messy CSV] --> G{gate<br/>route on id}
     G -- empty id --> J[junk<br/>mark drop]
     G -- has id --> A[amount<br/>vote lock]
