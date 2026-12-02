@@ -313,4 +313,10 @@ Yes. Seeing every request in one dashboard is useful, and one gateway for all my
 
 ## 4. Video
 
-VIDEO_LINK: a screen recording of up to 3 minutes, in my own voice: `make fight` running, the fight card, and what changed in `team.yml` and why.
+**https://youtu.be/bedkh4FWHAU** (2:15, with subtitles)
+
+It shows `make fight` running on my laptop, the fight card, and what changed in `team.yml` and why. The live run is only the start of a fight. The card shown is a complete run of the same command and file from earlier that night: 94.4% vs 56.2%. The official card in section 1 is a separate run of that file, 94.4% vs 55.1%: my score was the same and stock's moved.
+
+The screen recording and voice are my own. The titles and charts are motion graphics rendered from a script, written with an AI coding assistant.
+
+Results website: https://featherweight-locks.vercel.app
