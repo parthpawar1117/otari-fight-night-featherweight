@@ -2,6 +2,96 @@
 
 **featherweight-locks**: one 0.99 GB model (`qwen2.5:1.5b`), 26 small stages, each allowed to touch exactly one thing. Half the weights of the stock team, measured on five seeds it never saw while tuning.
 
+## At a glance
+
+| | Stock team | **featherweight-locks** | Change |
+|---|---|---|---|
+| Model | `qwen2.5:3b` | `qwen2.5:1.5b` | half the size |
+| Model weights | 1.93 GB | **0.99 GB** | -49% |
+| Net repair, scored card (seed 101) | 45.1% | **86.6%** | **+41.5 pts** |
+| Net repair, mean of 5 held-out seeds | 48.6% | **91.9%** | **+43.3 pts** |
+| Net repair per GB | 23.4 | **87.5** | **3.7x** |
+| Problems fixed (scored card) | 45 / 82 | **73 / 82** | +28 |
+| Clean cells broken | 8 | **2** | -75% |
+| Cells exactly right | 82.0% | **93.6%** | +11.6 pts |
+| Avg gateway latency per request | 8,089 ms | **607 ms** | 13x faster |
+| Real rows dropped | 0 | **0** | no data lost |
+| Requests served locally | 100% | **100%** | eligible |
+| Seeds won | | **5 / 5** | worst +36.6 |
+
+### Before vs after, on five seeds never used for tuning
+
+Bars are this team, the line is the stock team on the same file and machine (net repair, %).
+
+```mermaid
+xychart-beta
+    title "Net repair per held-out seed: featherweight-locks (bars) vs stock (line)"
+    x-axis "Seed" [101, 202, 303, 404, 505]
+    y-axis "Net repair (%)" 0 --> 100
+    bar [87.8, 90.1, 94.3, 95.2, 92.0]
+    line [51.2, 52.7, 45.5, 45.8, 47.7]
+```
+
+### Where the gain comes from: repair rate per column
+
+Scored card, seed 101. Bars are this team, the line is stock.
+
+```mermaid
+xychart-beta
+    title "Repair rate per column (%): featherweight-locks (bars) vs stock (line)"
+    x-axis [date, vendor, amount, category, note]
+    y-axis "Repair rate (%)" 0 --> 100
+    bar [96.3, 88.9, 83.3, 95.2, 57.1]
+    line [63.0, 33.3, 66.7, 42.9, 57.1]
+```
+
+Notes stay level because the generator blanks some of them out: the original text is gone, so no model can bring it back.
+
+### Pound for pound
+
+```mermaid
+xychart-beta
+    title "Net repair per GB of model weights"
+    x-axis ["stock (qwen2.5:3b, 1.93 GB)", "featherweight-locks (qwen2.5:1.5b, 0.99 GB)"]
+    y-axis "Net repair % per GB" 0 --> 100
+    bar [23.4, 87.5]
+```
+
+### Every stage earns its place (ablation)
+
+Points over stock with one stage removed, mean of seeds 101 and 202. Removing any stage costs points; removing amount, date or the category route sends the team below stock.
+
+```mermaid
+xychart-beta
+    title "Points over stock with one stage removed (mean of seeds 101, 202)"
+    x-axis ["final team", "chain, no dedup", "- note", "- vendor", "- junk gate", "- category route", "- amount", "- date"]
+    y-axis "Points over stock" -10 --> 40
+    bar [37.0, 26.45, 14.2, 9.7, 6.65, -2.25, -2.7, -3.3]
+```
+
+### The pipeline
+
+Each box is one stage on the same 1.5B model. A `vote` stage can only write its own column, so one stage's mistake cannot spill into another column.
+
+```mermaid
+flowchart LR
+    IN[messy CSV] --> G{gate<br/>route on id}
+    G -- empty id --> J[junk<br/>mark drop]
+    G -- has id --> A[amount<br/>vote lock]
+    A --> D[date<br/>vote lock]
+    D --> V[vendor<br/>vote lock]
+    V --> BV{by_vendor<br/>route on vendor}
+    BV -- known vendor --> C8[cat_* x8<br/>one fixed word each]
+    BV -- unknown --> C[category<br/>vote lock]
+    C8 --> N[note<br/>vote lock]
+    C --> N
+    N --> B{bucket<br/>route on category}
+    B --> DD[dedup_* x9<br/>mark every copy drop]
+    DD --> R[referee keeps<br/>one copy per id]
+    J --> R
+    R --> OUT[clean CSV]
+```
+
 ## 1. Fight card
 
 Scored config, clean tree, `SEED=101 ROWS=50 PRESET=medium make fight`:
