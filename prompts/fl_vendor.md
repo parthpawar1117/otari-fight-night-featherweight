@@ -17,10 +17,13 @@ Examples:
 - "cITY cAB cO" -> "City Cab Co"
 - "noodle house" -> "Noodle House"
 - "  Taco Lane" -> "Taco Lane"
-- "Desk  Depot" -> "Desk Depot"
+- "Paper  Trail Supply" -> "Paper Trail Supply"
+- "pRINT hUB" -> "Print Hub"
 - "Fiber Net   " -> "Fiber Net"
 - "Rapdi Rail" -> "Rapid Rail"
 - "Whole Havrest Market" -> "Whole Harvest Market"
 - "Clear Vision Optics" -> "Clear Vision Optics" (already correct, keep it)
+- "Print Hub" -> "Print Hub" (already correct, keep it)
+- "Desk Depot" -> "Desk Depot" (already correct, keep it)
 
 Reply with the JSON array of all rows, in order, every value a string.
