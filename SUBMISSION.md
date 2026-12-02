@@ -1,51 +1,61 @@
 # Submission
 
-**featherweight-locks**: one 0.99 GB model (`qwen2.5:1.5b`), 26 small stages, each allowed to touch exactly one thing. Half the weights of the stock team, measured on five seeds it never saw while tuning.
+**featherweight-locks**: one 0.99 GB model (`qwen2.5:1.5b`), 25 small stages, each with one narrow job. Half the weights of the stock team, and it won all five fights on fresh seeds run after the last change to the team.
+
+## Overview
+
+**The problem.** The stock team asks a 3B model to clean ten whole rows at a time, then check whole rows again. On the five fresh files below it fixed about half of the damage, and it also broke 36 cells that were already right, because a model that rewrites a whole row can change any part of it.
+
+**The idea.** Give a smaller model a much smaller job. Each cleaning stage sees one row and can write one column. Routes, which are exact lookups and not model calls, decide which stage a row goes to. The model never has to guess a category, and a mistake in one column cannot spread to another.
+
+**What it costs.** One model, 0.99 GB of weights, 1.2 GB when loaded (`ollama ps`, 4096 context), so it fits easily in 16 GB. The price is time: one row per request means about 290 small requests and about 1.6x the stock team's request time.
+
+**Rules.** 100% of requests served locally, a plain public Ollama tag, the referee and stock team untouched, no dataset ids or golden rows in any prompt. The prompts do use generator knowledge the rules allow: the vendor list, the vendor-to-category mapping and the date and amount formats. `check-card` passes on all five fresh cards.
 
 ## At a glance
 
 | | Stock team | **featherweight-locks** | Change |
 |---|---|---|---|
-| Model | `qwen2.5:3b` | `qwen2.5:1.5b` | half the size |
+| Model | `qwen2.5:3b` | `qwen2.5:1.5b` | |
 | Model weights | 1.93 GB | **0.99 GB** | -49% |
-| Net repair, scored card (seed 101) | 45.1% | **86.6%** | **+41.5 pts** |
-| Net repair, mean of 5 held-out seeds | 48.6% | **91.9%** | **+43.3 pts** |
-| Net repair per GB | 23.4 | **87.5** | **3.7x** |
-| Problems fixed (scored card) | 45 / 82 | **73 / 82** | +28 |
-| Clean cells broken | 8 | **2** | -75% |
-| Cells exactly right | 82.0% | **93.6%** | +11.6 pts |
-| Avg gateway latency per request | 8,089 ms | **607 ms** | 13x faster |
-| Real rows dropped | 0 | **0** | no data lost |
-| Requests served locally | 100% | **100%** | eligible |
-| Seeds won | | **5 / 5** | worst +36.6 |
+| Net repair, mean of 5 fresh seeds | 53.1% | **93.6%** | **+40.5 pts** |
+| Seeds won | | **5 / 5** | smallest gap +34.7 |
+| Net repair, scored card (seed 1010) | 55.1% | **94.4%** | **+39.3 pts** |
+| Net repair per GB (scored card) | 28.5 | **95.4** | **3.3x** |
+| Problems fixed (scored card) | 50 / 89 | **84 / 89** | +34 |
+| Clean cells broken, total over 5 fresh seeds | 36 | **0** | |
+| Duplicates kept, total over 5 fresh seeds | **0** | 8 | our weak spot |
+| Request seconds, mean of 5 fresh seeds | **114.9** | 180.5 | 1.6x slower |
+| Real rows dropped | 0 | 0 | |
+| Requests served locally | 100% | 100% | |
 
-### Before vs after, on five seeds never used for tuning
+### Before vs after, on five fresh seeds
 
 Bars are this team, the line is the stock team on the same file and machine (net repair, %).
 
 ```mermaid
 xychart-beta
-    title "Net repair per held-out seed: featherweight-locks (bars) vs stock (line)"
-    x-axis "Seed" [101, 202, 303, 404, 505]
+    title "Net repair per fresh seed: featherweight-locks (bars) vs stock (line)"
+    x-axis "Seed" [606, 707, 808, 909, 1010]
     y-axis "Net repair (%)" 0 --> 100
-    bar [87.8, 90.1, 94.3, 95.2, 92.0]
-    line [51.2, 52.7, 45.5, 45.8, 47.7]
+    bar [92.9, 92.0, 94.5, 94.1, 94.4]
+    line [44.7, 55.7, 50.5, 59.4, 55.1]
 ```
 
 ### Where the gain comes from: repair rate per column
 
-Scored card, seed 101. Bars are this team, the line is stock.
+Scored card, seed 1010. Bars are this team, the line is stock.
 
 ```mermaid
 xychart-beta
     title "Repair rate per column (%): featherweight-locks (bars) vs stock (line)"
     x-axis [date, vendor, amount, category, note]
     y-axis "Repair rate (%)" 0 --> 100
-    bar [96.3, 88.9, 83.3, 95.2, 57.1]
-    line [63.0, 33.3, 66.7, 42.9, 57.1]
+    bar [100.0, 93.8, 94.4, 92.3, 87.5]
+    line [85.7, 56.2, 66.7, 19.2, 75.0]
 ```
 
-Notes stay level because the generator blanks some of them out: the original text is gone, so no model can bring it back.
+Notes cannot always reach 100%: the generator blanks some of them out, and the original text is gone.
 
 ### Pound for pound
 
@@ -54,12 +64,12 @@ xychart-beta
     title "Net repair per GB of model weights"
     x-axis ["stock: 3B, 1.93 GB", "ours: 1.5B, 0.99 GB"]
     y-axis "Net repair % per GB" 0 --> 100
-    bar [23.4, 87.5]
+    bar [28.5, 95.4]
 ```
 
 ### Every stage earns its place (ablation)
 
-We removed one stage at a time from the cleaning chain (+26.5 over stock, mean of seeds 101 and 202) and measured how many points the team lost. Every removal hurt. Without amount, date or the category route the team falls below stock; adding the dedup stages took it to +37.0.
+These ablations were run before the dedup stages and the last two prompt fixes were added. We removed one stage at a time from the cleaning chain (+26.5 over stock, mean of seeds 101 and 202) and measured how many points the team lost. Every removal hurt. Without amount, date or the category route the team falls below stock; adding the dedup stages took it to +37.0.
 
 ```mermaid
 xychart-beta
@@ -94,11 +104,11 @@ flowchart TD
 
 ## 1. Fight card
 
-Scored config, clean tree, `SEED=101 ROWS=50 PRESET=medium make fight`:
+Scored config, clean tree, `SEED=1010 ROWS=50 PRESET=medium make fight`:
 
 ### Fight card: Otari Fight Night
 
-**featherweight-locks** beat the stock team by **+41.5 points**: net repair 86.6% vs 45.1% on 50 rows (57 messy, 82 problems), preset `medium`. Generated 2026-12-02T16:52:11+00:00.
+**featherweight-locks** beat the stock team by **+39.3 points**: net repair 94.4% vs 55.1% on 50 rows (58 messy, 89 problems), preset `medium`. Generated 2026-12-02T20:33:54+00:00.
 
 Net repair = (dirty cells fixed - clean cells broken) / dirty cells. An untouched file scores 0. Removing duplicates and junk earns nothing (the referee can do that); keeping them costs.
 
@@ -116,94 +126,92 @@ Net repair = (dirty cells fixed - clean cells broken) / dirty cells. An untouche
 |---|---|---|
 | Team file | `teams\stock.yml` | `team.yml` |
 | Models | `qwen2.5:3b` | `qwen2.5:1.5b` |
-| Net repair | 45.1% | **86.6%** (+41.5) |
-| Problems fixed | 45 / 82 | 73 / 82 |
-| Clean cells broken | 8 | 2 |
-| Cells exactly right (reference) | 82.0% | 93.6% |
-| Duplicates kept | 0 | 2 |
+| Net repair | 55.1% | **94.4%** (+39.3) |
+| Problems fixed | 50 / 89 | 84 / 89 |
+| Clean cells broken | 1 | 0 |
+| Cells exactly right (reference) | 84.0% | 93.6% |
+| Duplicates kept | 0 | 3 |
 | Real rows dropped | 0 | 0 |
 | Junk rows kept | 0 | 0 |
-| Rows a model lost or garbled (kept as-is) | 12 | 2 |
+| Rows a model lost or garbled (kept as-is) | 10 | 8 |
 | Failed requests (timeouts, gateway errors) | 0 | 0 |
-| Real rows a model tried to delete (refused) | 38 | 15 |
-| Request seconds (including failures) | 97.4 | 184.6 |
-| Requests | 12 | 289 |
+| Real rows a model tried to delete (refused) | 53 | 41 |
+| Request seconds (including failures) | 171.2 | 268.6 |
+| Requests | 12 | 294 |
 | Model weights loaded | 1.93 GB | 0.99 GB |
-| Net repair per GB | 23.4 | 87.5 |
+| Net repair per GB | 28.5 | 95.4 |
 | Requests served locally | 100% | 100% |
 
-Repair rate per column, stock: date 63.0%, vendor 33.3%, amount 66.7%, category 42.9%, note 57.1%
+Repair rate per column, stock: date 85.7%, vendor 56.2%, amount 66.7%, category 19.2%, note 75.0%
 
-Repair rate per column, yours: date 96.3%, vendor 88.9%, amount 83.3%, category 95.2%, note 57.1%
+Repair rate per column, yours: date 100.0%, vendor 93.8%, amount 94.4%, category 92.3%, note 87.5%
 
 #### Otari usage (from the gateway's own log, per team key)
 
 | | stock | yours |
 |---|---|---|
-| Requests | 12 | 289 |
+| Requests | 12 | 294 |
 | Errors | 0 | 0 |
-| Prompt tokens | 17457 | 128046 |
-| Completion tokens | 6710 | 20143 |
-| Avg gateway latency (ms) | 8089 | 607 |
+| Prompt tokens | 17531 | 134106 |
+| Completion tokens | 7545 | 17556 |
+| Avg gateway latency (ms) | 14226 | 835 |
 | Cost | $0.00 | $0.00 |
 
 #### Your team, stage by stage
 
 | Stage | Model | Requests | Rows | Seconds | Rows lost or garbled | Failed requests |
 |---|---|---|---|---|---|---|
-| junk | qwen2.5:1.5b | 1 | 1 | 0.7 | 0 | 0 |
-| amount | qwen2.5:1.5b | 56 | 56 | 28.8 | 0 | 0 |
-| date | qwen2.5:1.5b | 56 | 56 | 31.3 | 0 | 0 |
-| vendor | qwen2.5:1.5b | 56 | 56 | 32.7 | 0 | 0 |
-| cat_groceries | qwen2.5:1.5b | 8 | 8 | 4.4 | 0 | 0 |
-| cat_dining | qwen2.5:1.5b | 7 | 7 | 3.8 | 0 | 0 |
-| cat_transport | qwen2.5:1.5b | 8 | 8 | 4.4 | 0 | 0 |
-| cat_utilities | qwen2.5:1.5b | 9 | 9 | 4.9 | 0 | 0 |
-| cat_rent | qwen2.5:1.5b | 7 | 7 | 4.0 | 0 | 0 |
-| cat_entertainment | qwen2.5:1.5b | 6 | 6 | 3.3 | 0 | 0 |
-| cat_health | qwen2.5:1.5b | 7 | 7 | 3.8 | 0 | 0 |
-| cat_office | qwen2.5:1.5b | 4 | 4 | 2.2 | 0 | 0 |
+| junk | qwen2.5:1.5b | 1 | 1 | 0.4 | 0 | 0 |
+| amount | qwen2.5:1.5b | 57 | 57 | 48.1 | 0 | 0 |
+| date | qwen2.5:1.5b | 57 | 57 | 50.2 | 0 | 0 |
+| vendor | qwen2.5:1.5b | 57 | 57 | 49.0 | 0 | 0 |
+| cat_groceries | qwen2.5:1.5b | 8 | 8 | 7.6 | 0 | 0 |
+| cat_dining | qwen2.5:1.5b | 7 | 7 | 6.6 | 0 | 0 |
+| cat_transport | qwen2.5:1.5b | 5 | 5 | 4.3 | 0 | 0 |
+| cat_utilities | qwen2.5:1.5b | 11 | 11 | 10.4 | 0 | 0 |
+| cat_rent | qwen2.5:1.5b | 7 | 7 | 8.6 | 0 | 0 |
+| cat_entertainment | qwen2.5:1.5b | 5 | 5 | 4.5 | 0 | 0 |
+| cat_health | qwen2.5:1.5b | 6 | 6 | 6.2 | 0 | 0 |
+| cat_office | qwen2.5:1.5b | 8 | 8 | 7.1 | 0 | 0 |
 | category | qwen2.5:1.5b | 0 | 0 | 0.0 | 0 | 0 |
-| note | qwen2.5:1.5b | 56 | 56 | 34.6 | 0 | 0 |
-| dedup_groceries | qwen2.5:1.5b | 1 | 8 | 3.7 | 0 | 0 |
-| dedup_dining | qwen2.5:1.5b | 1 | 7 | 4.1 | 0 | 0 |
-| dedup_transport | qwen2.5:1.5b | 1 | 8 | 2.9 | 2 | 0 |
-| dedup_utilities | qwen2.5:1.5b | 1 | 9 | 4.5 | 0 | 0 |
-| dedup_rent | qwen2.5:1.5b | 1 | 7 | 3.5 | 0 | 0 |
-| dedup_entertainment | qwen2.5:1.5b | 1 | 6 | 3.0 | 0 | 0 |
-| dedup_health | qwen2.5:1.5b | 1 | 7 | 2.1 | 0 | 0 |
-| dedup_office | qwen2.5:1.5b | 1 | 4 | 1.9 | 0 | 0 |
-| dedup_other | qwen2.5:1.5b | 0 | 0 | 0.0 | 0 | 0 |
+| note | qwen2.5:1.5b | 57 | 57 | 55.2 | 0 | 0 |
+| dedup_groceries | qwen2.5:1.5b | 1 | 8 | 1.2 | 3 | 0 |
+| dedup_dining | qwen2.5:1.5b | 1 | 7 | 1.2 | 0 | 0 |
+| dedup_transport | qwen2.5:1.5b | 1 | 5 | 1.1 | 0 | 0 |
+| dedup_utilities | qwen2.5:1.5b | 1 | 11 | 2.1 | 0 | 0 |
+| dedup_rent | qwen2.5:1.5b | 1 | 7 | 1.1 | 2 | 0 |
+| dedup_entertainment | qwen2.5:1.5b | 1 | 5 | 0.9 | 2 | 0 |
+| dedup_health | qwen2.5:1.5b | 1 | 6 | 1.2 | 1 | 0 |
+| dedup_office | qwen2.5:1.5b | 1 | 8 | 1.4 | 0 | 0 |
 
 ##### Where the work went
 
 | Stage | Prompt tokens | Completion tokens | Token share | Request time share | Providers (requests) |
 |---|---|---|---|---|---|
-| junk | 309 | 75 | 0.3% | 0.4% | ollama: 1 |
-| amount | 30591 | 3010 | 22.7% | 15.6% | ollama: 56 |
-| date | 36683 | 3337 | 27.0% | 16.9% | ollama: 56 |
-| vendor | 25742 | 3510 | 19.7% | 17.7% | ollama: 56 |
-| cat_groceries | 1897 | 469 | 1.6% | 2.4% | ollama: 8 |
-| cat_dining | 1655 | 406 | 1.4% | 2.0% | ollama: 7 |
-| cat_transport | 1831 | 467 | 1.6% | 2.4% | ollama: 8 |
-| cat_utilities | 2062 | 529 | 1.7% | 2.7% | ollama: 9 |
-| cat_rent | 1624 | 431 | 1.4% | 2.2% | ollama: 7 |
-| cat_entertainment | 1426 | 358 | 1.2% | 1.8% | ollama: 6 |
-| cat_health | 1603 | 412 | 1.4% | 2.1% | ollama: 7 |
-| cat_office | 914 | 232 | 0.8% | 1.2% | ollama: 4 |
+| junk | 300 | 31 | 0.2% | 0.2% | ollama: 1 |
+| amount | 31220 | 3253 | 22.7% | 17.9% | ollama: 57 |
+| date | 37428 | 3459 | 27.0% | 18.7% | ollama: 57 |
+| vendor | 29068 | 3224 | 21.3% | 18.3% | ollama: 57 |
+| cat_groceries | 1899 | 472 | 1.6% | 2.8% | ollama: 8 |
+| cat_dining | 1676 | 429 | 1.4% | 2.4% | ollama: 7 |
+| cat_transport | 1143 | 291 | 0.9% | 1.6% | ollama: 5 |
+| cat_utilities | 2526 | 640 | 2.1% | 3.9% | ollama: 11 |
+| cat_rent | 1630 | 430 | 1.4% | 3.2% | ollama: 7 |
+| cat_entertainment | 1199 | 303 | 1.0% | 1.7% | ollama: 5 |
+| cat_health | 1386 | 366 | 1.2% | 2.3% | ollama: 6 |
+| cat_office | 1843 | 464 | 1.5% | 2.7% | ollama: 8 |
 | category | 0 | 0 | 0.0% | 0.0% | n/a |
-| note | 17493 | 3800 | 14.4% | 18.7% | ollama: 56 |
-| dedup_groceries | 582 | 456 | 0.7% | 2.0% | ollama: 1 |
-| dedup_dining | 524 | 504 | 0.7% | 2.2% | ollama: 1 |
-| dedup_transport | 578 | 338 | 0.6% | 1.6% | ollama: 1 |
-| dedup_utilities | 636 | 549 | 0.8% | 2.4% | ollama: 1 |
-| dedup_rent | 544 | 418 | 0.6% | 1.9% | ollama: 1 |
-| dedup_entertainment | 474 | 372 | 0.6% | 1.6% | ollama: 1 |
-| dedup_health | 524 | 246 | 0.5% | 1.1% | ollama: 1 |
-| dedup_office | 354 | 224 | 0.4% | 1.0% | ollama: 1 |
-| dedup_other | 0 | 0 | 0.0% | 0.0% | n/a |
+| note | 17842 | 3503 | 14.1% | 20.6% | ollama: 57 |
+| dedup_groceries | 665 | 77 | 0.5% | 0.4% | ollama: 1 |
+| dedup_dining | 619 | 77 | 0.5% | 0.4% | ollama: 1 |
+| dedup_transport | 490 | 77 | 0.4% | 0.4% | ollama: 1 |
+| dedup_utilities | 824 | 167 | 0.7% | 0.8% | ollama: 1 |
+| dedup_rent | 626 | 77 | 0.5% | 0.4% | ollama: 1 |
+| dedup_entertainment | 501 | 47 | 0.4% | 0.3% | ollama: 1 |
+| dedup_health | 560 | 77 | 0.4% | 0.4% | ollama: 1 |
+| dedup_office | 661 | 92 | 0.5% | 0.5% | ollama: 1 |
 
-Most request time: **note** (18.7%). Most tokens: **date** (27.0%).
+Most request time: **note** (20.6%). Most tokens: **date** (27.0%).
 
 These shares measure cost, not quality: to see whether a stage earns its place, remove or swap it and rerun on the same seed. Request time sums model calls, failed ones included; it is not wall-clock time. Providers come from Otari's response headers; a failed request has none and shows as unknown.
 
@@ -212,26 +220,47 @@ These shares measure cost, not quality: to see whether a stage earns its place, 
 - Referee code sha256 `f8ffb651e804`, git `c90c3df`
 - Model digests from Ollama: `qwen2.5:3b` 357c53fb659c, `qwen2.5:1.5b` 65ec06548149
 - Otari reached Ollama at `http://host.docker.internal:11434`
-- Prompt bytes: stock 1746, yours 11764
+- Prompt bytes: stock 1746, yours 12209
 - Answer-key check: no dataset ids or golden rows found in prompts
 
 #### Reproduce
 
-`TEAM=team.yml SEED=101 PRESET=medium ROWS=50 make fight`. Messy file sha256 `5fdec0050339`. Team file sha256 `ee626dcaf0f3`, stock `13571dac3037`.
+`TEAM=team.yml SEED=1010 PRESET=medium ROWS=50 make fight`. Messy file sha256 `c11501df30f4`. Team file sha256 `0cb25f424980`, stock `13571dac3037`.
 
-### Does the delta hold? Five held-out seeds
+### Does the delta hold? Five fresh seeds
 
-The prompts were tuned on dev seeds 11, 22 and 33 at `ROWS=20`. The five seeds below were never looked at while tuning. Each cell is one full scored-config fight (`ROWS=50 PRESET=medium`, same machine): team net repair, then the delta over the stock team.
+After the last change to `team.yml` and the prompts, we ran five seeds we had never generated before. We decided beforehand that the last one, 1010, would be the scored card whatever it showed. Nothing was changed afterwards. Each column is one full fight (`ROWS=50 PRESET=medium`, same machine).
+
+| Seed | 606 | 707 | 808 | 909 | 1010 | Mean |
+|---|---|---|---|---|---|---|
+| stock team (1.93 GB) | 44.7% | 55.7% | 50.5% | 59.4% | 55.1% | 53.1% |
+| **featherweight-locks (0.99 GB)** | 92.9% | 92.0% | 94.5% | 94.1% | 94.4% | **93.6%** |
+| **delta** | **+48.2** | **+36.3** | **+44.0** | **+34.7** | **+39.3** | **+40.5** |
+| clean cells broken (stock / ours) | 9 / 0 | 8 / 0 | 12 / 0 | 6 / 0 | 1 / 0 | 36 / 0 |
+| duplicates kept (ours) | 2 | 1 | 1 | 1 | 3 | 1.6 |
+| request seconds (stock / ours) | 97.5 / 158.0 | 102.1 / 158.9 | 107.7 / 161.4 | 96.0 / 155.8 | 171.2 / 268.6 | 114.9 / 180.5 |
+
+On seed 1010 both teams ran about 1.7x slower than on the other four, so the laptop was probably busy. We kept the card anyway because we had committed to it.
+
+### How we got here: development seeds
+
+The first version was tuned on seeds 11, 22 and 33 at `ROWS=20`, then measured on the five seeds below. We then read its wrong cells on 101, 303, 404 and 505 to find the last two fixes, so **these seeds are development seeds, not held-out ones, and the improved row is optimistic**. The fresh seeds above are the fair test.
 
 | Seed | 101 | 202 | 303 | 404 | 505 | Mean |
 |---|---|---|---|---|---|---|
-| **featherweight-locks (final, 0.99 GB)** | 87.8% / **+36.6** | 90.1% / **+37.4** | 94.3% / **+48.8** | 95.2% / **+49.4** | 92.0% / **+44.3** | **91.9% / +43.3** |
-| same team without the dedup stages | 85.4% / +34.2 | 74.7% / +18.7 | 85.2% / +38.6 | 79.5% / +34.9 | 84.1% / +36.4 | 81.8% / +32.6 |
+| without the dedup stages | 85.4% / +34.2 | 74.7% / +18.7 | 85.2% / +38.6 | 79.5% / +34.9 | 84.1% / +36.4 | 81.8% / +32.6 |
+| plus dedup stages | 87.8% / +36.6 | 90.1% / +37.4 | 94.3% / +48.8 | 95.2% / +49.4 | 92.0% / +44.3 | 91.9% / +43.3 |
+| plus the last two fixes | 95.1% / +43.9 | 93.4% / +41.8 | 95.5% / +47.8 | 98.8% / +55.4 | 97.7% / +50.0 | 96.1% / +47.8 |
 | without dedup, on `qwen2.5:3b` (1.93 GB) | +20.7 | +23.1 | +45.5 | +33.7 | +47.8 | +34.2 |
 
-It wins on every seed. Twice the weights (3B) bought 1.6 points over the same 1.5B team, which is inside the noise, so the entry stays on 1.5B.
+The "last two fixes" row was run with two example ids in the dedup prompt, which the answer-key check rejects. We removed them before the fresh seeds, and every fresh card passes `check-card`.
 
-**Why seed 101 shows three different numbers.** The card above (+41.5), the table (+36.6) and an earlier card without dedup (+26.8) are separate fights on the same file. Most of the spread is the stock team itself: on seed 101 it scored 45.1%, 51.2% and 59.8% in three runs of identical settings. On this machine two stock-vs-stock fights on one seed landed 13.4 points apart, so a single run is not a measurement. That is why the claims here rest on five seeds, not one card.
+The last two fixes:
+
+1. **Vendor.** The lock rewrote a correct "Print Hub" as "Desk Depot", because "Desk Depot" was one of its examples. New examples fixed it: 0 wrong in 130 single-row checks.
+2. **Dedup.** These stages copied every value of every row and sometimes garbled the reply, so copies survived. Now they return only the id and `"drop": true`, with far fewer tokens. We also removed a `dedup_other` stage that had never received a row.
+
+Twice the weights (3B) bought 1.6 points over the same 1.5B team, which is inside the noise, so the entry stays on 1.5B. Noise is large: two stock-vs-stock fights on one seed landed 13.4 points apart on this machine, which is why the claims here rest on five seeds and not one card.
 
 Machine: Windows 11, i5-12450H, 16 GB RAM, RTX 4050 Laptop (6 GB). Ollama 0.40.19.
 
@@ -243,9 +272,9 @@ Machine: Windows 11, i5-12450H, 16 GB RAM, RTX 4050 Laptop (6 GB). Ollama 0.40.1
 
 1. `gate` (route on `id`) sends rows with an empty id to `junk`, which marks them `drop`. Header repeats and dash rows never reach the other stages.
 2. `amount`, `date`, `vendor`: one column each. The prompts list all seven amount formats and all seven date formats from the generator, and the 31 vendor names.
-3. `by_vendor` (route on `vendor`) is the lookup table. The model kept filing vendors by how a name sounds ("Cable Depot" as utilities), so the route does the vendor-to-category mapping and each `cat_*` stage only writes one fixed word. Vendors the route does not know fall through to a general `category` stage.
+3. `by_vendor` (route on `vendor`) is the lookup table. The model kept filing vendors by how a name sounds ("Cable Depot" as utilities), so the route does the vendor-to-category mapping and each `cat_*` stage only writes one fixed word. Vendors the route does not know fall through to a general `category` stage. It is a safety net and rarely runs: one row on one of the five fresh seeds, none on the scored card.
 4. `note` strips quotes and spaces, and never invents a note.
-5. `bucket` (route on the now-clean `category`) feeds nine `dedup_*` map stages that mark every row `drop`. The referee refuses a drop on any id that has no other copy left and keeps one copy of a repeated id, so no real row can be lost (0 real rows dropped on every card). Dedup runs last, so every copy is already cleaned before one is kept. The organizer confirmed on Discord that this is allowed.
+5. `bucket` (route on the now-clean `category`) feeds eight `dedup_*` map stages that mark every row `drop`. The referee refuses a drop on any id that has no other copy left and keeps one copy of a repeated id, so no real row can be lost (0 real rows dropped on every card). Dedup runs last, so every copy is already cleaned before one is kept. The organizer confirmed on Discord that this is allowed.
 
 **Every stage changed the result.** We removed one stage at a time from the cleaning chain (before the dedup stages were added) and reran seeds 101 and 202:
 
@@ -258,7 +287,7 @@ Machine: Windows 11, i5-12450H, 16 GB RAM, RTX 4050 Laptop (6 GB). Ollama 0.40.1
 | without vendor | +18.3 | +1.1 |
 | without vendor-routed category | -1.2 | -3.3 |
 | without note | +20.7 | +7.7 |
-| **plus dedup stages (final)** | **+36.6** | **+37.4** |
+| **plus dedup stages** | **+36.6** | **+37.4** |
 
 The dedup stages matter most where the file has many repeats (seed 202: +18.7 to +37.4).
 
@@ -266,7 +295,7 @@ The dedup stages matter most where the file has many repeats (seed 202: +18.7 to
 
 **What we tried and cut.** An "honest" dedup stage that asked the model to find repeated ids. Neither the 1.5B nor the 3B model could do it reliably: it removed no duplicates, added about 13 s and changed one correct amount. Letting the referee's own keep-one-copy rule do the counting is both simpler and exact.
 
-**What is left.** On these seeds the date and category columns ended with zero wrong cells. Most remaining misses are notes that the generator blanked out: the original value is gone, so no model can recover it.
+**What is left.** Over the five fresh seeds, the rows we kept had zero wrong dates, vendors or categories. The misses were blanked notes (unrecoverable), one note with trailing spaces, a few amounts the model left as they were ("2,336.39"), and 1 to 3 duplicates per file where the dedup reply skipped a row. Speed is the other cost: one row per request keeps a 1.5B model accurate, but the team takes about 1.6x the stock team's request time.
 
 ## 3. Feedback (the friction log)
 

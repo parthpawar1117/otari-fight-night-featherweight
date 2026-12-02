@@ -115,7 +115,6 @@ stages:
       entertainment: dedup_entertainment
       health: dedup_health
       office: dedup_office
-      "*": dedup_other
   - {name: dedup_groceries, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
   - {name: dedup_dining, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
   - {name: dedup_transport, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
@@ -124,4 +123,3 @@ stages:
   - {name: dedup_entertainment, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
   - {name: dedup_health, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
   - {name: dedup_office, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
-  - {name: dedup_other, type: map, model: qwen2.5:1.5b, batch: 20, prompt: prompts/fl_dedup_blanket.md}
