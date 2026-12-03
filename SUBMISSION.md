@@ -313,7 +313,7 @@ Yes. Seeing every request in one dashboard is useful, and one gateway for all my
 
 ## 4. Video
 
-**https://youtu.be/bPrsetcdMeI** (2:41)
+**https://youtu.be/F7p2N8nlDd4** (2:41)
 
 It shows `make fight` running on my laptop, the fight card, and what changed in `team.yml` and why. The live run is only the start of a fight. The card shown is a complete run of the same command and file from earlier that night: 94.4% vs 56.2%. The official card in section 1 is a separate run of that file, 94.4% vs 55.1%: my score was the same and stock's moved.
 

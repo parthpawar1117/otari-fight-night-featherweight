@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://youtu.be/bPrsetcdMeI"><img src="assets/hero.svg" width="100%" alt="Featherweight Locks: 93.6% mean net repair against 53.1% for the stock team, with a 0.99 GB local model"></a>
+  <a href="https://youtu.be/F7p2N8nlDd4"><img src="assets/hero.svg" width="100%" alt="Featherweight Locks: 93.6% mean net repair against 53.1% for the stock team, with a 0.99 GB local model"></a>
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/bPrsetcdMeI"><img src="https://img.shields.io/badge/Watch_the_demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the demo"></a>
+  <a href="https://youtu.be/F7p2N8nlDd4"><img src="https://img.shields.io/badge/Watch_the_demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the demo"></a>
   <a href="https://featherweight-locks.vercel.app"><img src="https://img.shields.io/badge/Results_website-f97316?style=for-the-badge&logo=vercel&logoColor=white" alt="Results website"></a>
   <a href="../SUBMISSION.md"><img src="https://img.shields.io/badge/Full_submission-12110f?style=for-the-badge&logo=readme&logoColor=white" alt="Full submission"></a>
   <a href="../team.yml"><img src="https://img.shields.io/badge/team.yml-3f3b35?style=for-the-badge&logo=yaml&logoColor=white" alt="team.yml"></a>
@@ -40,8 +40,8 @@ Net repair = (dirty cells fixed - clean cells broken) / dirty cells. An untouche
 ## Watch it
 
 <p align="center">
-  <a href="https://youtu.be/bPrsetcdMeI"><img src="assets/video.png" width="720" alt="Watch the demo video on YouTube"></a><br>
-  <b><a href="https://youtu.be/bPrsetcdMeI">Play the demo on YouTube</a></b>: <code>make fight</code> on my laptop, the fight card, and what I changed and why.
+  <a href="https://youtu.be/F7p2N8nlDd4"><img src="assets/video.png" width="720" alt="Watch the demo video on YouTube"></a><br>
+  <b><a href="https://youtu.be/F7p2N8nlDd4">Play the demo on YouTube</a></b>: <code>make fight</code> on my laptop, the fight card, and what I changed and why.
 </p>
 
 ## How it works
