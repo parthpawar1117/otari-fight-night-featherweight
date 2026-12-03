@@ -96,7 +96,7 @@ flowchart TD
     C8 --> N[note<br/>vote lock]
     C --> N
     N --> B{bucket<br/>route on category}
-    B --> DD[dedup_* x9<br/>mark every copy drop]
+    B --> DD[dedup_* x8<br/>mark every copy drop]
     DD --> R[referee keeps<br/>one copy per id]
     J --> R
     R --> OUT[clean CSV]
@@ -313,10 +313,10 @@ Yes. Seeing every request in one dashboard is useful, and one gateway for all my
 
 ## 4. Video
 
-**https://youtu.be/bPrsetcdMeI** (2:15, with subtitles)
+**https://youtu.be/F7p2N8nlDd4** (2:41)
 
 It shows `make fight` running on my laptop, the fight card, and what changed in `team.yml` and why. The live run is only the start of a fight. The card shown is a complete run of the same command and file from earlier that night: 94.4% vs 56.2%. The official card in section 1 is a separate run of that file, 94.4% vs 55.1%: my score was the same and stock's moved.
 
-The screen recording and voice are my own. The titles and charts are motion graphics rendered from a script, written with an AI coding assistant.
+It is a real screen recording of my laptop with my own voice. There is one cut, where a terminal window is replaced by footage of the fight card from the same recording.
 
 Results website: https://featherweight-locks.vercel.app
